@@ -1,0 +1,9 @@
+int number(int a){
+    
+    return a+1;
+    
+}
+int main(){
+    int a = number(number(number(1))) ;
+    return a;
+}

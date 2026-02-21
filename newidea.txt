@@ -1,0 +1,11 @@
+what would be the use case of such hardwares 
+
+can we say these type of hardwares are giving lot of power to the software and we can change the instruction set of these cpu as per the requirement 
+
+for example cpu has an instructions set one for ttl display and instruction set 2 for gpu display 
+
+user can explicitly defined which type of instructionset user wants and then programm cu using the software itself for the specific task requirement 
+
+if some new instruction set is required someone can try to create it using the sofware itself if he or she knows the proccess of execution of the cpu
+
+or is it just waste as it might just be waste of time and energy as insted of programming cu explicitly we can define all the instructions inside the cu itself 

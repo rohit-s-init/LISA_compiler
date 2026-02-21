@@ -1,0 +1,13 @@
+int main(){
+    int a = 111;
+    int[] arr = new int[4];
+    int i = 0;
+    while(a){
+        int dig = a-(a/10)*10
+        arr[i] = dig;
+        printvar(dig);
+        a = a/10;
+        i = i + 1; 
+    }
+
+}

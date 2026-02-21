@@ -1,0 +1,44 @@
+{
+  "type": "Program",
+  "body": [
+    {
+      "type": "conditional_statements",
+      "if": {
+        "expression": {
+          "main": {
+            "name": "0",
+            "type": "CONSTANTS"
+          },
+          "left": null,
+          "right": null
+        },
+        "block": {
+          "type": "Block",
+          "body": []
+        }
+      },
+      "elseif": [
+        {
+          "expression": {
+            "main": {
+              "name": "1",
+              "type": "CONSTANTS"
+            },
+            "left": null,
+            "right": null
+          },
+          "block": {
+            "type": "Block",
+            "body": []
+          }
+        }
+      ],
+      "else": {
+        "block": {
+          "type": "Block",
+          "body": []
+        }
+      }
+    }
+  ]
+}

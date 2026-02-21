@@ -1,0 +1,5 @@
+' },
+      { name: '=', type: 'OPERATOR' },
+      { name: 'a', type: 'IDENTIFIERS' },
+      { name: '+', type: 'OPERATOR' },
+      { name: 'b', type: 'IDENTIFIERS' },

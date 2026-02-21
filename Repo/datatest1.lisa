@@ -1,0 +1,9 @@
+int main(){
+    int a = 1000;
+    int b = a+1;
+    
+    int c = 10;
+    return c+1;
+    
+}
+

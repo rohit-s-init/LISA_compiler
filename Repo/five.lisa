@@ -1,0 +1,148 @@
+int printInt(int n){
+    int a = n;
+    while(n){
+        int dig = n%10+48;
+        push_stack(dig,1);
+        n = n/10;
+    }
+    int dig = 0;
+    while(a){
+        pop_stack(dig,1);
+        printvar(dig);
+        a = a/10;
+    }
+    return n;
+}
+int intInput(){
+    byte a = 48;
+    int b = 0;
+    while(a != 10){
+        b = b*10 + a-48 ;
+        user_input(a,1);
+        printvar(a);
+    }
+    return b;
+}
+int strInput(){
+    int a = 0;
+    int n = 1;
+    while(a != 10){
+        user_input(a,4);
+        push_stack(a,4);
+        n = n+1;
+        printvar(a);
+    }
+    int[] arr = new int[n];
+    arr[0] = n;
+    
+    int count = 1;
+    int ch = 0;
+    while(count != n){
+        pop_stack(ch,4);
+        arr[count] = ch;
+        count = count+1;
+    }
+    return arr;
+}
+int printStr(int str){
+    int size = str[0]-1;
+    while(size!=1){
+        int ch = str[size];
+        printvar(ch);
+        size = size-1;
+    }
+}
+int printChar(int ch){
+    int a = ch;
+    printvar(a);
+}
+int printBoard(int board){
+    int i = 0;
+    printChar(board[0]);
+    printStr("|");
+    printChar(board[1]);
+    printStr("|");
+    printChar(board[2]);
+    printStr("\n");
+    
+    printChar(board[3]);
+    printStr("|");
+    printChar(board[4]);
+    printStr("|");
+    printChar(board[5]);
+    printStr("\n");
+    
+    printChar(board[6]);
+    printStr("|");
+    printChar(board[7]);
+    printStr("|");
+    printChar(board[8]);
+    printStr("\n");
+}
+int checkWin(int board, int player){
+
+    if(board[0]==player && board[1]==player && board[2]==player) {return 1;}
+    if(board[3]==player && board[4]==player && board[5]==player) {return 1;}
+    if(board[6]==player && board[7]==player && board[8]==player) {return 1;}
+
+    if(board[0]==player && board[3]==player && board[6]==player) {return 1;}
+    if(board[1]==player && board[4]==player && board[7]==player) {return 1;}
+    if(board[2]==player && board[5]==player && board[8]==player) {return 1;}
+
+    if(board[0]==player && board[4]==player && board[8]==player) {return 1;}
+    if(board[2]==player && board[4]==player && board[6]==player) {return 1;}
+
+    return 0;
+}
+int main(){
+    
+    
+    printStr("Enter Player 1 name : ");
+    int plr1 = strInput();
+    printStr("Enter player 2 name : ");
+    int plr2 = strInput();
+    
+    printStr(plr1);
+    printStr(" : X , ");
+    printStr(plr2);
+    printStr(" : O \n");
+    
+    
+    int[] ch = new int[9];
+    
+    int i = 0;
+    while(i<6){
+        ch[i] = 95;
+        i = i+1;
+    }
+    while(i<9){
+        ch[i] = 32;
+        i = i+1;
+    }
+    printBoard(ch);
+    
+    int turn = 1;
+    while(1){
+        int input = intInput();
+        if(turn == 1){
+            ch[input] = 'O';
+            turn = 2;
+        }
+        else if(turn == 2){
+            ch[input] = 'X';
+            turn = 1;
+        }
+        printBoard(ch);
+        int oWin = checkWin(ch,'O');
+        int xWin = checkWin(ch,'X');
+        if(oWin){
+            printStr(plr1);
+            printStr(" won!\n");
+        }
+        if(xWin){
+            printStr(plr2);
+            printStr(" won!\n");
+        }
+    }
+    
+}

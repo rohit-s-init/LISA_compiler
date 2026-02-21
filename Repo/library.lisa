@@ -1,0 +1,60 @@
+int printint(int n){
+    int a = n;
+    while(n){
+        int dig = n%10+48;
+        push_stack(dig,1);
+        n = n/10;
+    }
+    int dig = 0;
+    while(a){
+        pop_stack(dig,1);
+        printvar(dig);
+        a = a/10;
+    }
+    return n;
+}
+int intInput(){
+    int a = 0;
+    int b = 0;
+    while(a != 10){
+        user_input(a,1);
+        printvar(a);
+    }   
+    return b;
+}
+int strInput(){
+    int a = 0;
+    int b = 0;
+    while(a != 10){
+        user_input(a,1);
+        printvar(a);
+    }   
+    return b;
+}
+
+
+int main(){
+    int a = intInput();
+    printint(a);
+    
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

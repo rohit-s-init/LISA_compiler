@@ -1,0 +1,27 @@
+int printint(int n){
+    int a = n;
+    while(n){
+        int dig = n%10+48;
+        push_stack(dig,1);
+        n = n/10;
+    }
+    int dig = 0;
+    while(a){
+        pop_stack(dig,1);
+        printvar(dig);
+        a = a/10;
+    }
+    
+    return n;
+}
+int main(){
+    int a = 0;
+    user_input(a,1);
+    int b = 123;
+    user_input(b,1);
+    int c = a + b
+    printstr("the sum is ");
+    printint(c);
+
+    return 0;
+}

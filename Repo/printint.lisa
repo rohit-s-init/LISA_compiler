@@ -1,0 +1,22 @@
+int print(int a){
+    a = a;
+    int[] arr = new int[7];
+    int count = 0;
+    while(a){
+        int dig = a - (a/10)*10 + 48 ;
+        arr[count] = dig;
+        count = count + 1;
+        a = a/10 ;
+    }
+    while(count){
+        count = count - 1;
+        int n = arr[count];
+        printvar(n);
+    }
+    return a;
+}
+int main(){
+    int a = 48;
+    int b = 2;
+    return print(a+b);
+}

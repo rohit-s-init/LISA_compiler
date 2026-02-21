@@ -1,0 +1,26 @@
+UPDATE_STACK_D:4 0xffff;
+LOAD:1 hp,15
+PUSH_STACK_D:4 temp_data;
+CALL:4 10
+USER_INP:1 temp_data
+PUSH_STACK_R:4 bp;  //function  main
+INC_STACK_D:1 24
+READ_STACK:4 bp
+UPD_BP_REG:4 bp
+INC_STACK_D:4 4
+LOAD:4:bp,bp,bp 12,10
+MULI:4:bp,bp,bp 12,4
+ADD:4:gn,bp,gn hp,12,hp
+COPY:4:bp,gn,bp 0,hp
+LOAD:4:bp,bp,bp 12,11
+LOAD:4:bp,bp,bp 4,0
+COPY:4:bp,bp,bp 4,12
+LOAD:4:bp,bp,bp 12,0
+MULI:4:bp,bp,bp 12,-4
+UPD_HP_REG:4:bp,bp,bp 0
+MOVE:4:bp,bp,hp 12,4
+UPDATE_STACK_R:4 bp;
+DEC_STACK_D:4 24
+POP_STACK:4 bp;
+UPD_BP_REG:2 bp;
+RTN;   // end function main

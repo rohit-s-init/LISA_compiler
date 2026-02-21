@@ -1,0 +1,16 @@
+int main(){
+    int sum = 0;
+    int[] arr = new int[3];
+    arr[0] = 1;
+    arr[1] = 2;
+    arr[2] = 3;
+    int a = 0;
+    while(3-a){
+        sum = sum + arr[a];
+        printascii();
+        a = a+1;
+    }
+    printvar(sum);
+    return sum;
+    
+}

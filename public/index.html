@@ -1,0 +1,1358 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Simple ROM Compiler — Assembly → Binary → Hex</title>
+    <style>
+        :root {
+            --bg: #0f1724;
+            --card: #0b1220;
+            --accent: #7dd3fc;
+            --muted: #9aa4b2;
+            --glass: rgba(255, 255, 255, 0.03);
+            --editor-bg: #1e1e1e;
+            --editor-text: #d4d4d4;
+            --line-numbers: #858585;
+            --line-numbers-bg: #2d2d30;
+            --syntax-blue: #569cd6;
+            --syntax-light-blue: #9cdcfe;
+            --syntax-orange: #ce9178;
+            --syntax-yellow: #d7ba7d;
+            --syntax-green: #6a9955;
+            --syntax-red: #f44747;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, 'Consolas', 'Monaco', monospace;
+        }
+
+        body {
+            min-height: 100vh;
+            background: linear-gradient(180deg, #071024 0%, #07162a 100%);
+            color: #e6eef6;
+            padding: 20px;
+        }
+
+        .wrap {
+            max-width: 1400px;
+            margin: 0 auto;
+            border-radius: 12px;
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.02), rgba(255, 255, 255, 0.01));
+            box-shadow: 0 6px 24px rgba(2, 6, 23, 0.6);
+            padding: 30px;
+        }
+
+        h1 {
+            margin: 0 0 6px;
+            font-size: 28px;
+            color: var(--syntax-blue);
+        }
+
+        p.lead {
+            margin: 0 0 25px;
+            color: var(--muted);
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 25px;
+            margin-bottom: 25px;
+        }
+
+        .card {
+            background: var(--card);
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.02);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        /* Editor Styling with Line Numbers */
+        .editor-container {
+            background: var(--editor-bg);
+            border-radius: 8px;
+            overflow: hidden;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .editor-header {
+            background: var(--line-numbers-bg);
+            padding: 12px 20px;
+            font-weight: 600;
+            color: var(--syntax-light-blue);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            font-size: 14px;
+        }
+
+        .editor-wrapper {
+            display: flex;
+            min-height: 400px;
+            max-height: 500px;
+            overflow: auto;
+        }
+
+        .line-numbers {
+            background: var(--line-numbers-bg);
+            color: var(--line-numbers);
+            text-align: right;
+            padding: 15px 8px 15px 15px;
+            user-select: none;
+            overflow: hidden;
+            min-width: 50px;
+            border-right: 1px solid rgba(255, 255, 255, 0.08);
+            font-family: 'Consolas', 'Monaco', monospace;
+            font-size: 14px;
+            line-height: 1.5;
+        }
+
+        .line-number {
+            padding-right: 10px;
+        }
+
+        #editor {
+            flex: 1;
+            background: var(--editor-bg);
+            color: var(--editor-text);
+            border: none;
+            outline: none;
+            padding: 15px;
+            font-family: 'Consolas', 'Monaco', monospace;
+            font-size: 14px;
+            line-height: 1.5;
+            resize: none;
+            white-space: pre;
+            overflow-wrap: normal;
+            overflow: auto;
+            tab-size: 4;
+        }
+
+        #editor::placeholder {
+            color: var(--muted);
+        }
+
+        /* Output Styling */
+        #binOut,
+        #hexOut {
+            background: var(--editor-bg);
+            color: var(--editor-text);
+            padding: 15px;
+            border-radius: 8px;
+            font-family: 'Consolas', 'Monaco', monospace;
+            font-size: 14px;
+            line-height: 1.5;
+            overflow: auto;
+            white-space: pre-wrap;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            min-height: 350px;
+            max-height: 400px;
+        }
+
+        #binOut {
+            color: var(--syntax-light-blue);
+        }
+
+        #hexOut {
+            color: var(--syntax-green);
+            font-weight: 500;
+        }
+
+        /* Controls Styling */
+        .controls {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+
+        button {
+            background: var(--accent);
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            color: #042033;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 14px;
+            transition: all 0.2s ease;
+            min-width: 140px;
+        }
+
+        button:hover {
+            background: #a5e1ff;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(125, 211, 252, 0.2);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        button#compileBtn {
+            background: var(--syntax-green);
+            color: white;
+        }
+
+        button#compileBtn:hover {
+            background: #7db85a;
+        }
+
+        button#downloadRaw,
+        button#save {
+            background: var(--syntax-blue);
+            color: white;
+        }
+
+        button#downloadRaw:hover,
+        button#save:hover {
+            background: #6a8fc9;
+        }
+
+        select {
+            padding: 12px;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            background: var(--card);
+            color: var(--editor-text);
+            font-size: 14px;
+            min-width: 250px;
+        }
+
+        label.small {
+            font-size: 13px;
+            color: var(--muted);
+            display: block;
+            margin-bottom: 10px;
+            font-weight: 500;
+        }
+
+        .help {
+            font-size: 13px;
+            color: var(--muted);
+            margin-top: 20px;
+            line-height: 1.6;
+        }
+
+        .help ul {
+            padding-left: 20px;
+            margin-top: 8px;
+        }
+
+        .help li {
+            margin-bottom: 6px;
+            font-size: 13px;
+        }
+
+        .help code {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-family: 'Consolas', 'Monaco', monospace;
+            color: var(--syntax-orange);
+        }
+
+        .kbd {
+            background: rgba(255, 255, 255, 0.08);
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-family: 'Consolas', 'Monaco', monospace;
+            font-size: 12px;
+            color: var(--syntax-light-blue);
+        }
+
+        /* Documentation Section */
+        #docs {
+            background: var(--card);
+            padding: 25px;
+            border-radius: 10px;
+            margin-top: 30px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        #docs h2 {
+            color: var(--syntax-blue);
+            font-size: 22px;
+            margin-bottom: 15px;
+        }
+
+        #docs h3 {
+            color: var(--syntax-light-blue);
+            font-size: 18px;
+            margin: 20px 0 12px;
+        }
+
+        #docs p {
+            color: var(--muted);
+            line-height: 1.6;
+            margin-bottom: 15px;
+        }
+
+        #docs pre {
+            background: var(--editor-bg);
+            padding: 15px;
+            border-radius: 8px;
+            font-family: 'Consolas', 'Monaco', monospace;
+            color: var(--syntax-light-blue);
+            overflow-x: auto;
+            margin: 15px 0;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        #docs table {
+            width: 100%;
+            background: var(--editor-bg);
+            border-radius: 8px;
+            overflow: hidden;
+            border-collapse: collapse;
+            margin: 20px 0;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        #docs th {
+            background: var(--line-numbers-bg);
+            color: var(--syntax-light-blue);
+            padding: 12px 15px;
+            text-align: left;
+            font-weight: 600;
+            font-size: 14px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        #docs td {
+            padding: 12px 15px;
+            color: var(--editor-text);
+            font-size: 13px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        #docs tr:hover td {
+            background: rgba(255, 255, 255, 0.03);
+        }
+
+        #docs tr:last-child td {
+            border-bottom: none;
+        }
+
+        /* Output containers layout */
+        .output-container {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .output-section {
+            flex: 1;
+        }
+
+        .output-section>div {
+            font-size: 13px;
+            color: var(--muted);
+            margin-bottom: 8px;
+            font-weight: 500;
+        }
+
+        /* Footer */
+        .footer {
+            margin-top: 15px;
+            font-size: 12px;
+            color: var(--muted);
+            line-height: 1.5;
+        }
+
+        /* Responsive Design */
+        @media (max-width: 1024px) {
+            .grid {
+                grid-template-columns: 1fr;
+            }
+
+            .editor-wrapper {
+                min-height: 350px;
+                max-height: 400px;
+            }
+
+            #binOut,
+            #hexOut {
+                min-height: 300px;
+                max-height: 350px;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .wrap {
+                padding: 20px;
+            }
+
+            .controls {
+                flex-direction: column;
+            }
+
+            button,
+            select {
+                width: 100%;
+                min-width: auto;
+            }
+
+            .editor-wrapper {
+                min-height: 300px;
+                max-height: 350px;
+            }
+        }
+
+        /* Scrollbar Styling */
+        ::-webkit-scrollbar {
+            width: 10px;
+            height: 10px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 5px;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 5px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 255, 255, 0.15);
+        }
+
+        /* Selection Styling */
+        ::selection {
+            background: rgba(125, 211, 252, 0.3);
+            color: white;
+        }
+
+        /* Focus States */
+        button:focus,
+        select:focus,
+        #editor:focus {
+            outline: 2px solid var(--accent);
+            outline-offset: 2px;
+        }
+
+        .help {
+            display: none;
+        }
+
+        #editor {
+            width: 100%;
+            /* height: 100%; */
+        }
+    </style>
+</head>
+
+<body>
+    <div class="wrap">
+        <h1>ROM Compiler — Assembly → 32-bit Binary → Hex</h1>
+        <p class="lead">Type simple assembly-like instructions on the left and press <span class="kbd">Compile</span>.
+            The tool emits the 32-bit binary (grouped) and the final 8-digit hex word per line (ready for Logisim raw
+            hex files).</p>
+
+        <div class="grid">
+            <div class="card">
+                <label class="small">Source code (one instruction per line). Examples supported:</label>
+                <div>
+                    <textarea id="editor" class="editor" spellcheck="false">ADD [0],[1],[3]
+SUB [5],[6],[7]
+ADDI [2], 1234   ; sample immediate (decimal)
+LOAD [4], 0xABCD ; immediate in hex
+IF_GRTR 0x1000
+READ_EVENT 8
+USER_INP 9
+</textarea>
+                </div>
+
+                <div class="controls">
+                    <button id="compileBtn">Compile</button>
+                    <button id="downloadRaw">Download .hex (raw)</button>
+                    <!-- <button id="downloadV2">Download .rom (v2.0 raw)</button> -->
+                    <button id="save">Save</button>
+                    <select id="formatSel">
+                        <option value="raw">Raw hex (one 8-digit word per line)</option>
+                        <option value="v2">Logisim v2.0 raw (with header)</option>
+                    </select>
+                </div>
+
+                <div class="help">Supported instruction formats (case-insensitive):
+                    <ul style="color:var(--muted);font-size:13px">
+                        <li><code>ADD [r1],[r2],[r3]</code> — reg,reg,reg (3-reg form)</li>
+                        <li><code>SUB [r1],[r2],[r3]</code></li>
+                        <li><code>ADDI [r1], <i>imm16</i></code> — immediate 16-bit (decimal or 0xhex)</li>
+                        <li><code>LOAD [r1], <i>imm16</i></code></li>
+                        <li><code>IF_GRTR <i>addr24</i></code> — branch to 24-bit address</li>
+                        <li><code>READ_EVENT <i>addr8</i></code>, <code>USER_INP <i>addr8</i></code></li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="card">
+                <label class="small">Output</label>
+                <div style="display:flex;gap:8px">
+                    <div style="flex:1">
+                        <div style="font-size:13px;color:var(--muted);margin-bottom:6px">32-bit binary (grouped)</div>
+                        <pre id="binOut">(binary output will appear here)</pre>
+                    </div>
+                    <div style="width:160px">
+                        <div style="font-size:13px;color:var(--muted);margin-bottom:6px">Hex (8 hex digits)</div>
+                        <pre id="hexOut">(hex output will appear here)</pre>
+                    </div>
+                </div>
+
+                <div class="footer">Note: opcodes are padded to 6 bits. Registers are 8-bit addresses (0..255).
+                    Immediate values must fit in 16 bits for reg+imm ops and addresses must fit in their bit widths.
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Opcode mapping (given by user) — store as strings of binary tokens (without padding)
+        const OPCODES = {
+            'ADD': '1',           // Add(r1,r2,r3)
+            'SUB': '10',          // sub(r1,r2,r3)
+            'MUL': '11',
+            'DIV': '100',
+            'MOD': '101',
+
+            // reg,imm variants (we'll accept ADDI as add(r1,d) etc.)
+            'ADDI': '110',        // add(r1,d)
+            'SUBI': '111',
+            'MULI': '1000',
+            'DIVI': '1001',
+            'MODI': '1010',
+            'LOAD': '1011',       // load(r1,d)  //test-F
+
+            // load comp (we'll treat LOADC as load comp)
+            'LOADC': '1100',      // load comp(r1,r2)
+            'LOADCI': '1101',     // load comp(r1,d)
+
+            // branches
+            'IF_GRTR': '1110',
+            'IF_LESS': '1111',
+            'IF_EQL': '10000',
+            'JMP': '11010',
+
+            'READ_EVENT': '10001',
+            'USER_INP': '10010',
+
+            "PRINT_D": "10011",
+            "PRINT_R": "10100",
+            "CLS": "10101",
+
+            // "SET_COPY_ADD": "10110",
+            // "MOV_TO_ADD": "10111",
+            "DIGITAL_WD_HIGH": "11000",
+            "DIGITAL_WD_LOW": "11000",
+            "DIGITAL_WR": "11001",
+
+            "MOVE": "11110",
+
+            "WRITE_INT_D": "11100", //remained to check
+            "WRITE_INT_R": "11101", //remained to check
+
+            "SET_RTN_ADD": "11111",//can remove this ,not needed yet, utlise oppcode somewhere we have rtn now
+
+            "PUSH_STACK_D": "100000",
+            "POP_STACK": "100001",
+            "PUSH_STACK_R": "100010",
+            "UPDATE_STACK_D": "100011",
+            "UPDATE_STACK_R": "100100",
+            "INC_STACK_D": "100101",
+            "INC_STACK_R": "100110",//can also remove this if more oppcode needed as such not needed
+            "DEC_STACK_D": "100111",
+            "DEC_STACK_R": "101000",//can also remove this if more oppcode needed as such not needed
+            "READ_STACK": "101001",
+            "CALL": "101010",
+            "COPY": "101101",
+            "STORE": "101110",
+            "RTN": "110001",
+            "LIA": "110010",
+
+            "UPD_BP_REG": "110100",
+
+            "UPD_HP_REG": "110101"
+
+
+        };
+
+
+
+        let function_offset = 0;
+        let isFuncActive = 0;
+        let funcsAdd = [];
+        let funcBaseAdd = 0;
+
+        // Helpers
+        function padLeft(s, len) { return s.padStart(len, '0'); }
+        function toBin(n, bits) {
+            // Use Math.pow or ** to avoid 32-bit shift wrap-around
+            if (n < 0) {
+                n = Math.pow(2, bits) + n;
+            }
+            // (n >>> 0) only works correctly for 32-bit; for others, use toString(2) directly
+            return n.toString(2).padStart(bits, '0').slice(-bits);
+        }
+        function parseNumberTok(tok) {
+            tok = tok.trim();
+            // console.log(tok);
+            if (tok.toUpperCase() == "TEMP_DATA") return 0x00000003;
+            if (tok.toUpperCase() == "BP") return 0x00000007;
+            if (tok.toUpperCase() == "SP") return 0x0000000b;
+            if (tok.toUpperCase() == "HP") return 0x0000000f;
+            if (tok.startsWith('0x') || tok.startsWith('0X')) return parseInt(tok, 16);
+            if (tok.startsWith('b') || tok.startsWith('B')) return parseInt(tok.substr(1), 2);
+            return parseInt(tok, 10);
+        }
+
+        function parseLine(line, lineno) {
+            // remove comments after ; or //
+            let baseAdds = [0, 0, 0];
+            let sphp = [0, 0, 0];
+            let clean = line.replace(/;.*$/, '').replace(/\/\/.*$/, '').trim();
+            if (!clean) return null;
+            // normalize spaces and commas
+            clean = clean.replace(/\s*,\s*/g, ',').replace(/\s+/g, ' ');
+            // split operation and args
+            let [op, rest] = clean.split(/\s+(.+)/);
+            if (!op) return null;
+            op = op.toUpperCase();
+            // console.log("printing operation op : " + op)
+            // console.log(op.split(":"))
+            let bytes = 0;
+            if (op.split(":").length == 2) {
+                bytes = op.split(":")[1];
+                op = op.split(":")[0];
+
+                // console.log(bytes)
+                // console.log(op)
+            }
+            if (op.split(":").length == 3) {
+
+                // console.log("inside length 3 of oppcode")
+                baseAdds = op.split(":")[2].split(",").map(val => {
+                    // console.log("val is " + val)
+                    return ((val == "BP" || val == "HP") ? 1 : 0)
+                });
+                sphp = op.split(":")[2].split(",").map(val => {
+                    // console.log("val is " + val)
+                    return ((val == "HP") ? 1 : 0)
+                });
+
+                // console.log(baseAdds);
+                bytes = op.split(":")[1];
+                op = op.split(":")[0];
+
+                // console.log(bytes)
+                // console.log(op)
+            }
+            // alert("pass")
+            // accept forms: ADD [0],[1],[3] or ADD 0,1,3
+            let args = [];
+            if (rest) {
+                // split by commas
+                args = rest.split(',').map(s => s.trim()).filter(Boolean);
+                args = args.map(a => a.replace(/^\[|\]$/g, '').trim());
+            }
+
+
+
+
+
+            function getFinalBin() {
+                // map some synonyms
+                if (op === 'ADD' && args.length === 2 && /\d+/.test(args[1])) { /* maybe immediate? not used */ }
+
+                // find opcode key
+                let opcodeToken = OPCODES[op];
+                if (!opcodeToken) {
+                    // try map ADDI for ADD with immediate
+                    if (op === 'ADD' && args.length === 2) { opcodeToken = OPCODES['ADDI']; op = 'ADDI'; }
+                    else if (op === 'SUB' && args.length === 2) { opcodeToken = OPCODES['SUBI']; op = 'SUBI'; }
+                    else if (op === 'MUL' && args.length === 2) { opcodeToken = OPCODES['MULI']; op = 'MULI'; }
+                    else if (op === 'DIV' && args.length === 2) { opcodeToken = OPCODES['DIVI']; op = 'DIVI'; }
+                    else opcodeToken = OPCODES[op];
+                }
+                if (!opcodeToken) throw new Error(`Unknown opcode '${op}' on line ${lineno + 1}`);
+
+                // make 6-bit opcode
+                let opcode6 = padLeft(opcodeToken, 6);
+
+                // classify instruction shapes
+                // 1) three-reg: opcodes originally with 3 operands (ADD,SUB,MUL,DIV,MOD)
+                const threeRegOps = ['1', '10', '11', '100', '101'];
+                // but easier: if args.length===3 => treat as reg-reg-reg
+
+                // console.log(args);
+                if (args.length === 3) {
+
+                    // console.log("length 3")
+
+                    let r1 = parseNumberTok(args[0]);
+                    let r2 = parseNumberTok(args[1]);
+                    let r3 = parseNumberTok(args[2]);
+                    if (isNaN(r1) || isNaN(r2) || isNaN(r3)) throw new Error(`Invalid register on line ${lineno + 1}`);
+                    if (r1 < 0 || r1 > 0xFFFFFFFF || r2 < 0 || r2 > 0xFFFFFFFF || r3 < 0 || r3 > 0xFFFFFFFF) throw new Error(`Registers must be 0..255 on line ${lineno + 1}`);
+                    const bin = opcode6 + toBin(r1, 16) + toBin(r2, 16) + toBin(r3, 16) + '00000000' + toBin(bytes - 1, 2);
+                    // console.log(bin)
+                    // console.log(bin.length)
+                    return bin.toString();
+                }
+
+                // 2) reg + immediate (args.length===2 and second is number)
+                if (args.length === 2) {
+
+                    // console.log("length 2 operator")
+                    // console.log(r1)
+                    let r1 = parseNumberTok(args[0]);
+                    let imm = parseNumberTok(args[1]);
+                    if (isNaN(r1) || isNaN(imm)) throw new Error(`Invalid operands on line ${lineno + 1}`);
+                    // if (r1 < 0 || r1 > 0xFFFFFFFF) throw new Error(`Register must be 0..255 on line ${lineno + 1}`);
+                    // if (imm < 0) imm = imm & 0xFFFFFFFF; // allow negative by two's comp
+                    // if (imm < 0 || imm > 0xFFFFFFFF) throw new Error(`Immediate must fit in 16 bits (0..65535) on line ${lineno + 1}`);
+                    // console.log(r1);
+                    // console.log(imm);
+
+                    if (op == "STORE") {
+                        const bin = opcode6 + toBin(r1, 16) + "0000000000000000" + toBin(imm, 16) + '00000000' + toBin(bytes - 1, 2);
+                        // console.log("binary number is in condition")
+                        // console.log(bin)
+                        return bin;
+                    }
+
+                    if (op == "COPY") {
+                        const bin = opcode6 + toBin(r1, 16) + toBin(imm, 16) + "0000000000000000" + '00000000' + toBin(bytes - 1, 2);
+                        // console.log("binary number is in condition")
+                        // console.log(bin)
+                        return bin;
+                    }
+
+                    if (op == "LOADC") {
+                        const bin = opcode6 + toBin(r1, 16) + toBin(imm, 16) + "0000000000000000" + '00000000' + toBin(bytes - 1, 2);
+                        // console.log("binary number is in condition")
+                        // console.log(bin)
+                        return bin;
+                    }
+                    if (op == "MOVE") {
+                        const bin = opcode6 + toBin(r1, 16) + toBin(imm, 16) + "0000000000000000" + '00000000' + toBin(bytes - 1, 2);
+                        // console.log("binary number is in condition")
+                        // console.log(bin)
+                        return bin;
+                    }
+
+                    // alert("iddemidate is : "+imm+" to bin : "+toBin(imm, 32))
+                    const bin = opcode6 + toBin(r1, 16) + toBin(imm, 32) + '00000000' + toBin(bytes - 1, 2);
+                    // console.log("binary number is")
+                    // console.log(bin)
+                    return bin;
+                }
+
+                // 3) single-arg branch/address forms
+                if (args.length === 1) {
+                    // console.log("length 1")
+                    let val = parseNumberTok(args[0]);
+
+
+
+                    if (op == "UPDATE_STACK_R") {
+                        const bin = opcode6 + toBin(val, 16) + "0000000000000000" + "0000000000000000" + '00000000' + toBin(bytes - 1, 2);
+                        // console.log("binary number is in condition")
+                        // console.log(bin)
+                        return bin;
+                    }
+
+
+                    // if (op == "CALL") {
+                    //     let funcAdd = funcsAdd.find((val, ind) => { return ind == 0 })
+
+                    //     console.log(funcBaseAdd);
+                    //     console.log(funcAdd);
+                    //     console.log(funcBaseAdd + funcAdd.address);
+                    //     const bin = opcode6 + "0000000000000000" + "0000000000000000" + toBin(funcBaseAdd + funcAdd.address, 16) + '00000000' + toBin(bytes - 1, 2);
+                    //     // console.log("binary number is in condition")
+                    //     // console.log(bin)
+                    //     return bin;
+                    // }
+
+                    // if (isNaN(val)) throw new Error(`Invalid numeric argument on line ${lineno + 1}`);
+                    // decide shape based on opcode length
+                    // IF_* -> opcode uses 6 + 24 bits address
+                    // console.log(val)
+
+
+                    // console.log("length is 1")
+
+
+                    if (op == "CALL") {
+                        const bin = opcode6 + "0000000000000000" + "0000000000000000" + toBin(val, 16) + '00000000' + toBin(bytes - 1, 2);
+                        // console.log("binary number is in condition")
+                        // console.log(bin)
+                        return bin;
+                    }
+
+                    if (op == "UPD_BP_REG") {
+                        const bin = opcode6 + toBin(val, 16) + "0000000000000000" + "0000000000000000" + '00000000' + toBin(bytes - 1, 2);
+                        // console.log("binary number is in condition")
+                        // console.log(bin)
+                        return bin;
+                    }
+
+                    if (op == "UPD_HP_REG") {
+                        const bin = opcode6 + toBin(val, 16) + "0000000000000000" + "0000000000000000" + '00000000' + toBin(bytes - 1, 2);
+                        // console.log("binary number is in condition")
+                        // console.log(bin)
+                        return bin;
+                    }
+
+                    if (op == "READ_STACK") {
+                        const bin = opcode6 + toBin(val, 16) + "0000000000000000" + "0000000000000000" + '00000000' + toBin(bytes - 1, 2);
+                        // console.log("binary number is in condition")
+                        // console.log(bin)
+                        return bin;
+                    }
+
+                    if (op == "DEC_STACK_R") {
+                        const bin = opcode6 + toBin(val, 16) + "0000000000000000" + "0000000000000000" + '00000000' + toBin(bytes - 1, 2);
+                        // console.log("binary number is in condition")
+                        // console.log(bin)
+                        return bin;
+                    }
+
+                    if (op == "INC_STACK_R") {
+                        const bin = opcode6 + toBin(val, 16) + "0000000000000000" + "0000000000000000" + '00000000' + toBin(bytes - 1, 2);
+                        // console.log("binary number is in condition")
+                        // console.log(bin)
+                        return bin;
+                    }
+
+                    if (op == "WRITE_STACK_R") {
+                        const bin = opcode6 + toBin(val, 16) + "0000000000000000" + "0000000000000000" + '00000000' + toBin(bytes - 1, 2);
+                        // console.log("binary number is in condition")
+                        // console.log(bin)
+                        return bin;
+                    }
+
+                    if (op == "PUSH_STACK_R") {
+                        const bin = opcode6 + toBin(val, 16) + "0000000000000000" + "0000000000000000" + '00000000' + toBin(bytes - 1, 2);
+                        // console.log("binary number is in condition")
+                        // console.log(bin)
+                        return bin;
+                    }
+
+                    if (op == "SET_RTN_ADD") {
+                        const bin = opcode6 + toBin(val, 16) + "0000000000000000" + "0000000000000000" + '00000000' + toBin(bytes - 1, 2);
+                        // console.log("binary number is in condition")
+                        // console.log(bin)
+                        return bin;
+                    }
+
+                    if (op == "WRITE_INT_D") {
+                        const bin = opcode6 + "0000000000000000" + toBin(val, 32) + '00000000' + toBin(bytes - 1, 2);
+                        // console.log("binary number is in condition")
+                        // console.log(bin)
+                        return bin;
+                    }
+
+                    if (op == "WRITE_INT_R") {
+                        const bin = opcode6 + toBin(val, 16) + "0000000000000000" + "0000000000000000" + '00000000' + toBin(bytes - 1, 2);
+                        // console.log("binary number is in condition")
+                        // console.log(bin)
+                        return bin;
+                    }
+
+                    if (op == "DIGITAL_WD_HIGH") {
+                        const bin = opcode6 + "0000000000000000" + toBin(val, 16).split("").map((val, ind) => ind == 8 ? '1' : val).join("") + "0000000000000000" + '00000000' + toBin(bytes - 1, 2);
+                        // console.log("binary number is in condition")
+                        // console.log(bin)
+                        return bin;
+                    }
+
+                    if (op == "DIGITAL_WD_LOW") {
+                        const bin = opcode6 + "0000000000000000" + toBin(val, 32).split("").map((val, ind) => ind == 24 ? '0' : val).join("") + '00000000' + toBin(bytes - 1, 2);
+                        // console.log("binary number is in condition")
+                        // console.log(bin)
+                        return bin;
+                    }
+
+                    if (op == "DIGITAL_WR") {
+                        const bin = opcode6 + toBin(val, 16) + "0000000000000000" + "0000000000000000" + '00000000' + toBin(bytes - 1, 2);
+                        // console.log("binary number is in condition")
+                        // console.log(bin)
+                        return bin;
+                    }
+
+                    if (op == "SET_COPY_ADD") {
+                        const bin = opcode6 + toBin(val, 16) + "0000000000000000" + "0000000000000000" + '00000000' + toBin(bytes - 1, 2);
+                        // console.log("binary number is in condition")
+                        // console.log(bin)
+                        return bin;
+                    }
+
+                    if (op == "MOV_TO_ADD") {
+                        const bin = opcode6 + toBin(val, 16) + "0000000000000000" + "0000000000000000" + '00000000' + toBin(bytes - 1, 2);
+                        // console.log("binary number is in condition")
+                        // console.log(bin)
+                        return bin; i
+                    }
+
+                    if (op == "PRINT_D") {
+                        // console.log("in print d");
+                        const char = (args[0].toString())
+                        // console.log(char.charAt(1))
+                        // if (char.charAt(1) == "/") {
+                        return opcode6 + "0000000000000000" + toBin(val, 32).slice(-32) + "00000000" + toBin(bytes - 1, 2);
+                        // }
+                        // console.log(val)
+                        // console.log(char.charCodeAt(0))
+                        // console.log(toBin(char.charCodeAt(0), 24).slice(-24))
+                        // console.log(opcode6 + toBin(char.charCodeAt(0), 24).slice(-24) + "00")
+                        // const bin = opcode6 + toBin(val, 32).slice(-32) + "0000000000000000" + '00000000' + toBin(bytes - 1, 2);
+                        // return opcode6 + "0000000000000000" + toBin(char.charCodeAt(1), 32).slice(-32) + '00000000' + toBin(bytes - 1, 2);
+                    }
+
+                    if (op == "PRINT_R") {
+                        // console.log("in print d");
+                        const bin = opcode6 + toBin(val, 16) + '0000000000000000' + "0000000000000000" + '00000000' + toBin(bytes - 1, 2);
+                        return bin;
+                    }
+
+                    if (op.startsWith('IF_')) {
+                        if (val < 0 || val > 0xFFFFFF) throw new Error(`Branch address must fit in 24 bits (0..16777215) on line ${lineno + 1}`);
+                        const bin = opcode6 + "0000000000000000" + toBin(val, 32) + '00000000' + toBin(bytes - 1, 2);
+                        return bin;
+                    }
+
+                    // READ_EVENT / USER_INP -> opcode6 + addr8 + zeros(18) + 00
+                    if (op === 'READ_EVENT' || op === 'USER_INP') {
+                        if (val < 0 || val > 0xFF) throw new Error(`Address must fit in 8 bits (0..255) on line ${lineno + 1}`);
+                        const bin = opcode6 + toBin(val, 16) + '0000000000000000' + "0000000000000000" + '00000000' + toBin(bytes - 1, 2);
+                        return bin;
+                    }
+                    // fallback: opcode + 26 zeros + 00
+                    const bin = opcode6 + "0000000000000000" + toBin(val, 32) + '00000000' + toBin(bytes - 1, 2);
+
+                    return bin;
+                }
+
+                if (args.length === 0) {
+
+                    if (op == "RTN") {
+                        bytes = 4;
+                    }
+
+                    // console.log("in length 0");
+                    const bin = opcode6 + '0000000000000000' + '0000000000000000' + "0000000000000000" + '00000000' + '11';
+                    console.log(bin)
+                    return bin;
+                }
+
+                // 0-arg op? not supported
+                throw new Error(`Unsupported operand format on line ${lineno + 1}`);
+            }
+
+
+            let finalBin = (getFinalBin());
+            // console.log("get final bin is as follows")
+            let finalAns = getFinalBin()?.toString().split("");
+            finalAns[finalAns.length - 8] = sphp[0];
+            finalAns[finalAns.length - 7] = sphp[1];
+            finalAns[finalAns.length - 6] = sphp[2];
+            finalAns[finalAns.length - 5] = baseAdds[0];
+            finalAns[finalAns.length - 4] = baseAdds[1];
+            finalAns[finalAns.length - 3] = baseAdds[2];
+
+            let finalString = finalAns.join("");
+
+            // console.log(finalString);
+
+            return finalString
+
+        }
+
+        function groupBinary(b) {
+            // desired grouping in example: '0000 0100 0000 0000 0000 0100 0000 1100' (nibbles)
+            return b.match(/.{1,4}/g).join(' ');
+        }
+
+        function genHexCode(code) {
+            let str = "";
+            for (let i = 0; i < 16; i++) {
+                let hedDig = ((parseInt(code.substring(i * 4, i * 4 + 4), 2).toString(16)));
+                str += hedDig;
+            }
+
+            return str;
+        }
+
+        function binToHexWord(b) {
+            // b should be 32 chars
+            if (b.length !== 64) throw new Error('Binary word length != 64');
+            // console.log(parseInt(b, 2))
+            let hex = genHexCode(b).toUpperCase();
+            // console.log(hex);
+            // console.log(hex.substring(0, 8) + "\n" + hex.substring(8, 16));
+            return hex.substring(0, 8) + "\n" + hex.substring(8, 16);
+        }
+
+        // UI wiring
+        const editor = document.getElementById('editor');
+        const compileBtn = document.getElementById('compileBtn');
+        const binOut = document.getElementById('binOut');
+        const hexOut = document.getElementById('hexOut');
+        const downloadRaw = document.getElementById('downloadRaw');
+        const downloadV2 = document.getElementById('downloadV2');
+
+        function compile() {
+            const src = editor.value.split('\n');
+            let bins = [];
+            let hexes = [];
+            let funcs = [];
+            let funcBin = [];
+            let funcHex = [];
+
+            funcBaseAdd = 0;
+
+            src.forEach((ln, i) => {
+                const trimmed = ln.trim();
+                if (!trimmed || trimmed.startsWith(';') || trimmed.startsWith('//')) return;
+                // console.log("inside loop printing value of b or line")
+                // console.log(trimmed);
+                console.log("trimmed line in first loop is at ind :" + i)
+                console.log(trimmed);
+                let splitOppcode = trimmed.split(" ");
+                if (splitOppcode[0].toUpperCase() == "FUNC") {
+                    funcsAdd.push({
+                        name: splitOppcode[1],
+                        address: i
+                    })
+                    isFuncActive = true;
+                    return;
+                }
+                else if (splitOppcode[0].toUpperCase() == "END") {
+                    isFuncActive = false;
+                    return;
+                }
+
+
+                if (isFuncActive) { } else {
+                    console.log("inc base add")
+                    funcBaseAdd++;
+                    console.log(funcBaseAdd)
+                }
+
+            })
+            console.log("After first itteration")
+            console.log(funcBaseAdd)
+            // try {
+            src.forEach((ln, i) => {
+                const trimmed = ln.trim();
+                if (!trimmed || trimmed.startsWith(';') || trimmed.startsWith('//')) return;
+                // console.log("inside loop printing value of b or line")
+                // console.log(trimmed);
+                let splitOppcode = trimmed.split(" ");
+                if (splitOppcode[0].toUpperCase() == "FUNC") {
+                    funcsAdd.push({
+                        name: splitOppcode[1],
+                        address: i
+                    })
+                    isFuncActive = true;
+                    return;
+                }
+                else if (splitOppcode[0].toUpperCase() == "END") {
+                    isFuncActive = false;
+                    return;
+                }
+
+                const b = parseLine(trimmed, i);
+
+
+                console.log(trimmed)
+                console.log(b)
+                console.log(funcsAdd);
+
+
+                if (b) {
+
+                    if (isFuncActive) {
+                        funcs.push(binToHexWord(b));
+                        funcBin.push(b);
+                        funcHex.push(binToHexWord(b));
+                        funcHex.push();
+                    }
+                    else {
+                        bins.push(b);
+                        hexes.push(binToHexWord(b));
+                        hexes.push()
+                    }
+
+                }
+            });
+            // } catch (e) { alert('Compile error: ' + e.message); return; }
+
+
+            let funcBinOffSet = bins.length;
+            for (let i = 0; i < funcBin.length; i++) {
+                bins[i + funcBinOffSet] = funcBin[i];
+            }
+
+
+            let funcHexOffSet = hexes.length;
+            for (let i = 0; i < funcHex.length; i++) {
+                hexes[i + funcHexOffSet] = funcHex[i];
+            }
+
+            binOut.textContent = bins.map(b => groupBinary(b)).join('\n');
+            hexOut.textContent = hexes.join('\n');
+            // store last output
+            // console.log("final hex is as follows");
+            // console.log(hexes);
+            // console.log("final function is as follows");
+            // console.log(funcsAdd);
+            window.__lastHex = hexes;
+        }
+
+        compileBtn.addEventListener('click', compile);
+
+        function downloadFile(content, name) {
+            const blob = new Blob([content], { type: 'application/octet-stream' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+        }
+
+        downloadRaw.addEventListener('click', () => {
+            compile();
+            const hexes = window.__lastHex || [];
+            const func_hexes = window.__last_func_hex;
+            if (!hexes.length) { alert('Nothing to download. Compile first.'); return; }
+            const content = hexes.join('\n') + '\n';
+            downloadFile(content, 'rom_image.hex');
+        });
+
+        document.getElementById("save").addEventListener('click', () => {
+            compile();
+            const hexes = window.__lastHex || [];
+            if (!hexes.length) { alert('Nothing to save. Compile first.'); return; }
+            const content = hexes.join('\n') + '\n';
+
+            let xml = new XMLHttpRequest();
+            xml.open("POST", "/save");
+            xml.setRequestHeader("Content-Type", "application/json")
+            xml.send(JSON.stringify({
+                hexData: hexes
+            }))
+            xml.onload = () => {
+                alert("file updated");
+            }
+        });
+
+        // downloadV2.addEventListener('click', () => {
+        //     compile();
+        //     const hexes = window.__lastHex || [];
+        //     if (!hexes.length) { alert('Nothing to download. Compile first.'); return; }
+        //     const header = 'v2.0 raw\n';
+        //     const content = header + hexes.join('\n') + '\n';
+        //     downloadFile(content, 'rom_image.rom');
+        // });
+
+        // auto-compile initially to populate output
+        compile();
+    </script>
+    <section id="docs" class="p-4 bg-gray-100 mt-6 rounded-xl shadow-lg">
+        <h2 class="text-xl font-bold mb-2">Instruction Set Documentation</h2>
+        <p>This compiler now accepts memory addresses in <strong>decimal</strong> format only (e.g., [0], [12], [255]).
+            These are converted into 8-bit binary automatically.</p>
+
+        <h3 class="text-lg font-semibold mt-4">Instruction Encoding Format</h3>
+        <p>All instructions compile into <strong>32-bit</strong> machine words:</p>
+        <pre
+            class="bg-white p-3 rounded-lg shadow">[6-bit opcode] [8-bit R1] [8-bit R2 or imm-high] [8-bit R3 or imm-low] [2-bit 00]</pre>
+
+        <table class="table-auto w-full bg-white shadow rounded-lg mt-4 p-2 text-sm">
+            <tr class="font-bold bg-gray-200">
+                <td>Instruction</td>
+                <td>Opcode (bin)</td>
+                <td>Format</td>
+                <td>Description</td>
+            </tr>
+            <tr>
+                <td>Add(r1,r2,r3)</td>
+                <td>000001</td>
+                <td>R1,R2,R3</td>
+                <td>Add R1 + R2 → R3</td>
+            </tr>
+            <tr>
+                <td>Sub(r1,r2,r3)</td>
+                <td>000010</td>
+                <td>R1,R2,R3</td>
+                <td>Subtract R1 - R2 → R3</td>
+            </tr>
+            <tr>
+                <td>Mul(r1,r2,r3)</td>
+                <td>000011</td>
+                <td>R1,R2,R3</td>
+                <td>Multiply R1 * R2 → R3</td>
+            </tr>
+            <tr>
+                <td>Div(r1,r2,r3)</td>
+                <td>000100</td>
+                <td>R1,R2,R3</td>
+                <td>Divide R1 / R2 → R3</td>
+            </tr>
+            <tr>
+                <td>Mod(r1,r2,r3)</td>
+                <td>000101</td>
+                <td>R1,R2,R3</td>
+                <td>Remainder R1 % R2 → R3</td>
+            </tr>
+
+            <tr>
+                <td>Add(r1,d)</td>
+                <td>000110</td>
+                <td>R1, imm16</td>
+                <td>Add immediate → R1</td>
+            </tr>
+            <tr>
+                <td>Sub(r1,d)</td>
+                <td>000111</td>
+                <td>R1, imm16</td>
+                <td>Subtract immediate → R1</td>
+            </tr>
+            <tr>
+                <td>Mul(r1,d)</td>
+                <td>001000</td>
+                <td>R1, imm16</td>
+                <td>Multiply immediate → R1</td>
+            </tr>
+            <tr>
+                <td>Div(r1,d)</td>
+                <td>001001</td>
+                <td>R1, imm16</td>
+                <td>Divide immediate → R1</td>
+            </tr>
+            <tr>
+                <td>Mod(r1,d)</td>
+                <td>001010</td>
+                <td>R1, imm16</td>
+                <td>Immediate modulo → R1</td>
+            </tr>
+            <tr>
+                <td>Load(r1,d)</td>
+                <td>001011</td>
+                <td>R1, imm16</td>
+                <td>Load immediate into R1</td>
+            </tr>
+
+            <tr>
+                <td>LoadComp(r1,r2)</td>
+                <td>001100</td>
+                <td>R1,R2</td>
+                <td>Compare R1 with R2</td>
+            </tr>
+            <tr>
+                <td>LoadComp(r1,d)</td>
+                <td>001101</td>
+                <td>R1, imm16</td>
+                <td>Compare R1 with immediate</td>
+            </tr>
+
+            <tr>
+                <td>IfGreater</td>
+                <td>001110</td>
+                <td>address24</td>
+                <td>Jump if greater</td>
+            </tr>
+            <tr>
+                <td>IfLess</td>
+                <td>001111</td>
+                <td>address24</td>
+                <td>Jump if less</td>
+            </tr>
+            <tr>
+                <td>IfEqual</td>
+                <td>010000</td>
+                <td>address24</td>
+                <td>Jump if equal</td>
+            </tr>
+
+            <tr>
+                <td>ReadEvent</td>
+                <td>010001</td>
+                <td>R1</td>
+                <td>Load event data → R1 (6‑bit opcode, 8‑bit R1, remaining 18 bits = 0)</td>
+            </tr>
+            <tr>
+                <td>UserInput</td>
+                <td>010010</td>
+                <td>R1</td>
+                <td>Load user input → R1 (6‑bit opcode, 8‑bit R1, remaining 18 bits = 0)</td>
+                </td>
+                <td>010010</td>
+                <td>R1</td>
+                <td>Load user input → R1</td>
+            </tr>
+        </table>
+
+        <p class="mt-4">This documentation is now part of the compiler file. If you want auto‑generation of
+            documentation or a downloadable PDF, let me know.</p>
+    </section>
+
+</body>
+
+<script>
+    // Add line numbers functionality
+    const lineNumbers = document.createElement('div');
+    lineNumbers.className = 'line-numbers';
+    editor.parentNode.insertBefore(lineNumbers, editor);
+    editor.parentNode.classList.add('editor-wrapper');
+
+    function updateLineNumbers() {
+        const lines = editor.value.split('\n');
+        const lineCount = lines.length;
+
+        // Add extra line for current typing position
+        const extraLine = editor.value.endsWith('\n') ? 1 : 0;
+        const totalLines = lineCount + extraLine || 1;
+
+        lineNumbers.innerHTML = '';
+        for (let i = 1; i <= totalLines; i++) {
+            const lineNumber = document.createElement('div');
+            lineNumber.className = 'line-number';
+            lineNumber.textContent = i;
+            lineNumbers.appendChild(lineNumber);
+        }
+
+        // Sync scrolling
+        lineNumbers.scrollTop = editor.scrollTop;
+    }
+
+    // Update line numbers on various events
+    editor.addEventListener('input', updateLineNumbers);
+    editor.addEventListener('scroll', () => {
+        lineNumbers.scrollTop = editor.scrollTop;
+    });
+    editor.addEventListener('keydown', (e) => {
+        if (e.key === 'Tab') {
+            e.preventDefault();
+            const start = editor.selectionStart;
+            const end = editor.selectionEnd;
+            editor.value = editor.value.substring(0, start) + '    ' + editor.value.substring(end);
+            editor.selectionStart = editor.selectionEnd = start + 4;
+            updateLineNumbers();
+        }
+    });
+
+    // Initial line numbers
+    updateLineNumbers();
+</script>
+
+
+</html>

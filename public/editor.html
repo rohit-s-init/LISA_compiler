@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Code Editor with Compiler</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Consolas', 'Monaco', monospace;
+        }
+
+        body {
+            background-color: #1e1e1e;
+            color: #d4d4d4;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            padding: 20px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #3e3e3e;
+        }
+
+        .header h1 {
+            color: #569cd6;
+            margin-bottom: 5px;
+        }
+
+        .header p {
+            color: #9cdcfe;
+            font-size: 14px;
+        }
+
+        .container {
+            display: flex;
+            flex: 1;
+            gap: 20px;
+            overflow: hidden;
+        }
+
+        .editor-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background-color: #252526;
+            border-radius: 8px;
+            overflow: hidden;
+            border: 1px solid #3e3e3e;
+        }
+
+        .editor-header {
+            background-color: #2d2d30;
+            padding: 10px 15px;
+            border-bottom: 1px solid #3e3e3e;
+            font-weight: bold;
+            color: #9cdcfe;
+        }
+
+        .editor-wrapper {
+            display: flex;
+            flex: 1;
+            overflow: auto;
+            position: relative;
+        }
+
+        .line-numbers {
+            background-color: #2d2d30;
+            color: #858585;
+            text-align: right;
+            padding: 10px 5px;
+            user-select: none;
+            overflow: hidden;
+            min-width: 40px;
+            border-right: 1px solid #3e3e3e;
+            z-index: 1;
+        }
+
+        .code-editor {
+            flex: 1;
+            padding: 10px;
+            background-color: transparent;
+            color: transparent;
+            border: none;
+            outline: none;
+            resize: none;
+            line-height: 1.5;
+            font-size: 14px;
+            white-space: pre;
+            overflow-wrap: normal;
+            overflow: auto;
+            tab-size: 4;
+            caret-color: #d4d4d4;
+            position: relative;
+            z-index: 2;
+        }
+
+        .code-display {
+            position: absolute;
+            top: 0;
+            left: 40px;
+            right: 0;
+            bottom: 0;
+            padding: 10px;
+            pointer-events: none;
+            white-space: pre;
+            line-height: 1.5;
+            font-size: 14px;
+            font-family: 'Consolas', 'Monaco', monospace;
+            overflow: hidden;
+            z-index: 1;
+        }
+
+        .output-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background-color: #252526;
+            border-radius: 8px;
+            overflow: hidden;
+            border: 1px solid #3e3e3e;
+        }
+
+        .output-header {
+            background-color: #2d2d30;
+            padding: 10px 15px;
+            border-bottom: 1px solid #3e3e3e;
+            font-weight: bold;
+            color: #9cdcfe;
+        }
+
+        .output {
+            flex: 1;
+            padding: 15px;
+            overflow: auto;
+            background-color: #1e1e1e;
+            font-size: 14px;
+            line-height: 1.5;
+            white-space: pre-wrap;
+        }
+
+        .button-container {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .btn {
+            padding: 12px 30px;
+            background-color: #0e639c;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+            transition: background-color 0.2s;
+        }
+
+        .btn:hover {
+            background-color: #1177bb;
+        }
+
+        .btn:active {
+            background-color: #0a4d78;
+        }
+
+        .btn-clear {
+            background-color: #3a3a3a;
+        }
+
+        .btn-clear:hover {
+            background-color: #4a4a4a;
+        }
+
+        .bracket-info {
+            color: #ce9178;
+            margin-bottom: 8px;
+        }
+
+        .line-number {
+            padding-right: 10px;
+        }
+
+        .compilation-success {
+            color: #6a9955;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .compilation-error {
+            color: #f44747;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .syntax-item {
+            margin-bottom: 5px;
+            padding-left: 10px;
+        }
+
+        .syntax-open {
+            color: #9cdcfe;
+        }
+
+        .syntax-close {
+            color: #d7ba7d;
+        }
+
+        /* Syntax highlighting colors */
+        .keyword {
+            color: #569cd6;
+            font-weight: bold;
+        }
+
+        .operator {
+            color: #d4d4d4;
+        }
+
+        .punctuation {
+            color: #d4d4d4;
+        }
+
+        .string {
+            color: #ce9178;
+        }
+
+        .number {
+            color: #b5cea8;
+        }
+
+        .identifier {
+            color: #9cdcfe;
+        }
+
+        .comment {
+            color: #6a9955;
+            font-style: italic;
+        }
+
+        .function {
+            color: #dcdcaa;
+        }
+
+        @media (max-width: 900px) {
+            .container {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <!-- <div class="header">
+        <h1>Code Editor with Compiler</h1>
+        <p>Editor with line numbers and syntax highlighting</p>
+    </div> -->
+
+    <div class="container">
+        <div class="editor-container">
+            <div class="editor-header">Editor</div>
+            <div class="editor-wrapper">
+                <div class="line-numbers" id="lineNumbers">1</div>
+                <textarea class="code-editor" id="codeEditor" spellcheck="false" placeholder="Write your code here...">
+int main(){
+    int a = 10;
+}
+                </textarea>
+                <div class="code-display" id="codeDisplay"></div>
+            </div>
+        </div>
+
+        <div class="output-container">
+            <div class="output-header">Compiler Output</div>
+            <div class="output" id="output"></div>
+        </div>
+    </div>
+
+    <div class="button-container">
+        <button class="btn" id="compileBtn">Compile & Save</button>
+        <button class="btn btn-clear" id="clearBtn">Clear Editor</button>
+    </div>
+
+    <script>
+        // Token specification
+        const TokenSpec = {
+            // language keywords
+            keywords: [
+                "int", "short", "var", "if", "else", "while", "for", "byte",
+                "function", "return", "class", "object", "new", "true", "false", "null",
+                "const", "void", "typeof", "instanceof", "switch", "case", "default",
+                "try", "catch", "finally", "throw", "import", "export", "from", "as"
+            ],
+
+            // operator tokens
+            operators: [
+                "+", "-", "*", "/", "%", "=", "==", "!=", ">=", "<=", ">", "<",
+                "&&", "||", "!", ".", "++", "--", "+=", "-=", "*=", "/=", "%=",
+                "===", "!==", "&", "|", "^", "~", "<<", ">>", ">>>"
+            ],
+
+            // punctuation / grouping
+            punctuation: [
+                "(", ")", "{", "}", "[", "]", ";", ",", ":", "?", "=>"
+            ],
+
+            // built-in functions and objects
+            builtins: [
+                "console", "log", "alert", "prompt", "confirm", "parseInt", "parseFloat",
+                "Math", "Date", "String", "Number", "Boolean", "Array", "Object",
+                "setTimeout", "setInterval", "clearTimeout", "clearInterval"
+            ]
+        };
+
+        // Get DOM elements
+        const codeEditor = document.getElementById('codeEditor');
+        const lineNumbers = document.getElementById('lineNumbers');
+        const codeDisplay = document.getElementById('codeDisplay');
+        const compileBtn = document.getElementById('compileBtn');
+        const clearBtn = document.getElementById('clearBtn');
+        const output = document.getElementById('output');
+
+        // Initialize
+        updateLineNumbers();
+        highlightSyntax();
+
+        // Event listeners
+        codeEditor.addEventListener('input', () => {
+            updateLineNumbers();
+            highlightSyntax();
+        });
+
+        codeEditor.addEventListener('scroll', syncScroll);
+
+        // Sync scroll between line numbers and editor
+        function syncScroll() {
+            lineNumbers.scrollTop = codeEditor.scrollTop;
+            codeDisplay.scrollTop = codeEditor.scrollTop;
+            codeDisplay.scrollLeft = codeEditor.scrollLeft;
+        }
+
+        // Update line numbers based on editor content
+        function updateLineNumbers() {
+            const lines = codeEditor.value.split('\n').length;
+            let lineNumbersHTML = '';
+
+            for (let i = 1; i <= lines; i++) {
+                lineNumbersHTML += `<div class="line-number">${i}</div>`;
+            }
+
+            lineNumbers.innerHTML = lineNumbersHTML;
+            syncScroll();
+        }
+
+        // Syntax highlighting function
+        function highlightSyntax() {
+            const code = codeEditor.value;
+            const lines = code.split('\n');
+            let highlightedCode = '';
+
+            lines.forEach((line, lineIndex) => {
+                let highlightedLine = '';
+                let i = 0;
+
+                // Check for comments first
+                const commentIndex = line.indexOf('//');
+                const codePart = commentIndex !== -1 ? line.substring(0, commentIndex) : line;
+                const commentPart = commentIndex !== -1 ? line.substring(commentIndex) : '';
+
+                // Process code part
+                while (i < codePart.length) {
+                    // Check for strings
+                    if (codePart[i] === '"' || codePart[i] === "'" || codePart[i] === '`') {
+                        const quoteChar = codePart[i];
+                        let stringContent = quoteChar;
+                        i++;
+
+                        while (i < codePart.length && codePart[i] !== quoteChar) {
+                            stringContent += codePart[i];
+                            i++;
+                        }
+
+                        if (i < codePart.length) {
+                            stringContent += codePart[i];
+                            i++;
+                        }
+
+                        highlightedLine += `<span class="string">${escapeHtml(stringContent)}</span>`;
+                        continue;
+                    }
+
+                    // Check for numbers
+                    if (/\d/.test(codePart[i])) {
+                        let number = '';
+                        while (i < codePart.length && /\d/.test(codePart[i])) {
+                            number += codePart[i];
+                            i++;
+                        }
+                        highlightedLine += `<span class="number">${number}</span>`;
+                        continue;
+                    }
+
+                    // Check for identifiers and keywords
+                    if (/[a-zA-Z_]/.test(codePart[i])) {
+                        let word = '';
+                        while (i < codePart.length && /[a-zA-Z0-9_]/.test(codePart[i])) {
+                            word += codePart[i];
+                            i++;
+                        }
+
+                        if (TokenSpec.keywords.includes(word)) {
+                            highlightedLine += `<span class="keyword">${word}</span>`;
+                        } else if (TokenSpec.builtins.includes(word)) {
+                            highlightedLine += `<span class="function">${word}</span>`;
+                        } else if (word === 'function' || word === 'class') {
+                            highlightedLine += `<span class="keyword">${word}</span>`;
+                        } else {
+                            highlightedLine += `<span class="identifier">${word}</span>`;
+                        }
+                        continue;
+                    }
+
+                    // Check for operators
+                    let operatorFound = false;
+                    for (const op of TokenSpec.operators.sort((a, b) => b.length - a.length)) {
+                        if (codePart.startsWith(op, i)) {
+                            highlightedLine += `<span class="operator">${escapeHtml(op)}</span>`;
+                            i += op.length;
+                            operatorFound = true;
+                            break;
+                        }
+                    }
+                    if (operatorFound) continue;
+
+                    // Check for punctuation
+                    let punctuationFound = false;
+                    for (const punct of TokenSpec.punctuation.sort((a, b) => b.length - a.length)) {
+                        if (codePart.startsWith(punct, i)) {
+                            highlightedLine += `<span class="punctuation">${escapeHtml(punct)}</span>`;
+                            i += punct.length;
+                            punctuationFound = true;
+                            break;
+                        }
+                    }
+                    if (punctuationFound) continue;
+
+                    // Default text
+                    highlightedLine += escapeHtml(codePart[i] || '');
+                    i++;
+                }
+
+                // Add comment part if exists
+                if (commentPart) {
+                    highlightedLine += `<span class="comment">${escapeHtml(commentPart)}</span>`;
+                }
+
+                highlightedCode += highlightedLine + (lineIndex < lines.length - 1 ? '\n' : '');
+            });
+
+            codeDisplay.innerHTML = highlightedCode;
+        }
+
+        // Helper function to escape HTML
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // Compile button click handler
+        compileBtn.addEventListener('click', function () {
+            compileCode();
+        });
+
+        // Clear button click handler
+        clearBtn.addEventListener('click', function () {
+            codeEditor.value = '';
+            updateLineNumbers();
+            highlightSyntax();
+            output.innerHTML = '<div class="compilation-success">Editor cleared. Ready for new code.</div>';
+        });
+
+        // Compile the code
+        function compileCode() {
+            const code = codeEditor.value;
+            const lines = code.split('\n');
+
+            let xml = new XMLHttpRequest();
+            xml.open("POST", "/compile");
+            xml.setRequestHeader("Content-Type", "application/json")
+            xml.send(JSON.stringify({
+                code: code
+            }));
+            xml.onload = () => {
+                alert("saved")
+                if (typeof JSON.parse(xml.response) == String) {
+                    output.innerHTML = JSON.parse(xml.response);
+                }
+                else {
+                    try {
+                        output.innerHTML = (JSON.parse(xml.response).assembly.join("\n"));
+                    } catch (error) {
+                        output.innerHTML = ((xml.response));
+                    }
+                }
+            }
+
+
+
+        }
+
+        // Initialize with sample output
+        window.addEventListener('load', function () {
+            output.innerHTML = '<div class="compilation-success">Ready to compile. Write your code in the editor and click "Compile & Save".</div>';
+        });
+    </script>
+</body>
+
+</html>

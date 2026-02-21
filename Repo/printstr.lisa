@@ -1,0 +1,5 @@
+int main(){
+    printstr("_|_|_\n");
+    printstr("_|_|_\n");
+    printstr("_|_|_\n");
+}
