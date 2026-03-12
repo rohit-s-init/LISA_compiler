@@ -15,8 +15,8 @@ LOAD:4:bp,bp,bp 8,0
 COPY:4:gn,bp,bp 8,0
 EQL:4:bp,bp,bp 8,12,12
 LOADCI:4:bp,gn,gn 12,0;
-IF_LESS:1 44
-IF_EQL:1 44
+IF_LESS:1 46
+IF_EQL:1 46
 LOAD:4:bp,bp,bp 12,11
 MOVE:4:bp,bp,gn 36,12;
 JMP 86
@@ -26,8 +26,8 @@ LOAD:4:bp,bp,bp 8,0
 COPY:4:gn,bp,bp 8,0
 EQL:4:bp,bp,bp 8,12,12
 LOADCI:4:bp,gn,gn 12,0;
-IF_LESS:1 44
-IF_EQL:1 44
+IF_LESS:1 68
+IF_EQL:1 68
 LOAD:4:bp,bp,bp 12,10
 MOVE:4:bp,bp,gn 36,12;
 JMP 86

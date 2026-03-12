@@ -39,9 +39,6 @@ class Scope {
 
     findVar(varName) {
         let variable = this.vars.find(val => val.name == varName);
-        console.log("variable in scope var find--------------------------")
-        console.log(variable)
-        console.log("variable in scope var find--------------------------")
         return variable;
     }
 
@@ -62,7 +59,6 @@ export class AnnubisFuncBackend {
         this.funcCalling = "function_calling"
         this.globalFuncTable = globalFuncTable;
         this.globalVarTable = globalVarTable;
-        // this.block = ast.block;
         this.frameSize = 0;
         this.basePointer = 0;
         this.paramPtr = 36;
@@ -76,8 +72,6 @@ export class AnnubisFuncBackend {
         this.pT3 = 20;
         this.parentScope = new Scope(null);
         this.activeScope = this.parentScope;
-        // console.log(ast)
-        // 4 for return ram address 4 for return(rom) and 4 for bp storage skipped params start from 
         this.paramsTable = ast.params.reverse().map((param) => {
 
 
@@ -121,13 +115,11 @@ export class AnnubisFuncBackend {
         return this.ast.block.body[this.pos + i];
     }
     consume() {
-        console.log("consuming")
         this.pos++;
     }
     assignAddress(bytes) { let rtnAddress = this.assignedAdd; this.assignedAdd -= bytes; return rtnAddress }
     pushInst(inst) {
         if (typeof inst == 'object') {
-            console.log("pushing instruction into inside the object section")
             inst.forEach(element => {
                 this.instructions.push(element);
             });
@@ -137,15 +129,6 @@ export class AnnubisFuncBackend {
     }
 
     getOppName = function (opp) {
-        console.log("in get opp")
-        // 'LOG_AND': '110110',
-        // 'LOG_OR': '110111',
-        // 'EQL': '111000',
-        // 'NOT_EQL': '111001',
-        // 'GRTR': '111010',
-        // 'LESS': '111011',
-        // 'GRTR_EQL': '111100',
-        // 'LESS_EQL': '111101',
         if (opp == "<<") {
             return "LSHIFT"
         }
@@ -194,22 +177,12 @@ export class AnnubisFuncBackend {
     }
     findVar(varName) {
         let ele = undefined;
-        // if (this.varTable.find((value) => (value.name == varName))) {
-        //     ele = { ...this.varTable.find((value) => (value.name == varName)), access: "local" };
-        // }
         let value = null;
         let searchScope = this.activeScope;
-        console.log("scopevar is here --------------------------------")
-        console.log(searchScope.vars)
-        console.log("scopevar is here --------------------------------")
         while (!value && searchScope != null) {
-            console.log(searchScope != null);
             value = searchScope.findVar(varName);
             searchScope = searchScope.parent;
         }
-        console.log("value is -----------------------------")
-        console.log(value);
-        console.log("value is -----------------------------")
         if (value) {
             ele = { ...value, access: "local" };
         }
@@ -222,8 +195,6 @@ export class AnnubisFuncBackend {
         if (!ele?.name) {
             throw "cannot find the element : " + varName + " function : " + this.ast.name;
         } else {
-            // console.log("element found elename : "+varName);
-            // console.log(ele);
             return ele;
         }
 
@@ -245,13 +216,10 @@ export class AnnubisFuncBackend {
 
     genAssembly() {
         let assembly = [];
-        console.log(this.peek())
 
-        console.log("inside func assembly")
 
         while (this.peek()) {
 
-            console.log("parsing in gen assembly")
             this.pushInst(this.parse_statements());
             this.consume();
 
@@ -265,8 +233,6 @@ export class AnnubisFuncBackend {
 
         this.instructions[4] = `INC_STACK_D:4 ${this.frameSize}`
 
-        console.log("generated assembly in function is as follows")
-        console.log(assembly)
         return assembly;
     }
 
@@ -332,10 +298,8 @@ export class AnnubisFuncBackend {
 
             if (!expTree.right && !expTree.left) {
                 if (!expTree.main.name) {
-                    console.log("returning undefined")
                 }
                 return expTree.main;
-
             }
 
             let left = (printPostorder(expTree.left, expTree));
@@ -388,9 +352,6 @@ export class AnnubisFuncBackend {
 
 
         let priority_stack = this.getExpressionStack(expression).reverse();
-        console.log("priority stack is as follows---------------------------")
-        console.log(priority_stack)
-        console.log("priority stack is as follows---------------------------")
         let temp_stack = [];
         let main_stack = [];
         let isFirstExec = true;
@@ -410,8 +371,6 @@ export class AnnubisFuncBackend {
 
         let len = priority_stack.length;
 
-        // inst.push(`LOAD:4:bp,bp,bp ${t1},0`)
-        // inst.push(`LOAD:4:bp,bp,bp ${t2},0`)
 
         if (len == 1) {
 
@@ -452,8 +411,6 @@ export class AnnubisFuncBackend {
                 inst.push(`POP_STACK:4:gn,gn,bp ${t0}`)
             }
             if (a0.type == this.constant) {
-                // directly loading data to mem
-                // no need to worry just use 4 bytes data
                 inst.push(`LOAD:${bytes}:bp,bp,bp ${t0},${a0.name}`);
             }
             else if (a0.type == this.identifier) {
@@ -537,7 +494,6 @@ export class AnnubisFuncBackend {
 
 
         }
-        // inst.push(`POP_STACK:4:gn,gn,bp ${t1}`)
 
 
 
@@ -561,9 +517,7 @@ export class AnnubisFuncBackend {
 
         inst.push(`MOVE:4:bp,bp,gn ${36},${this.t1};`);
         inst.push(`jmp_func_end ${this.ast.funcName}`);
-        // this.pushInst(this.solveExpression(exp, bytes));
 
-        // this.pushInst(`MOVE:4:bp,bp,gn ${36},${this.t1};`);
 
 
         return inst;
@@ -589,7 +543,6 @@ export class AnnubisFuncBackend {
                 const char = str[i];
 
                 if (prevChar === "\\") {
-                    // handle escape sequences
                     switch (char) {
                         case "n":
                             inst.push(`PRINT_D:1 10`); // newline
@@ -604,7 +557,6 @@ export class AnnubisFuncBackend {
                             inst.push(`PRINT_D:1 92`); // backslash
                             break;
                         default:
-                            // unknown escape, print as-is
                             inst.push(`PRINT_D:1 ${char.charCodeAt(0)}`);
                     }
                     prevChar = null;
@@ -612,36 +564,23 @@ export class AnnubisFuncBackend {
                 }
 
                 if (char === "\\") {
-                    // mark escape start, don't emit yet
                     prevChar = "\\";
                     continue;
                 }
 
-                // normal character
                 inst.push(`PRINT_D:1 ${char.charCodeAt(0)}`);
             }
 
 
             return inst;
         }
-        if(a0.name == "cls"){
+        if (a0.name == "cls") {
             let inst = [];
             inst.push("CLS");
             return inst;
         }
         if (a0.name == "initStr") {
             let str = a0.params[0]?.name?.string.split("").reverse().join("");
-            // LOAD:4:bp,bp,bp 12,10
-            // MULI:4:bp,bp,bp 12,4
-            // ADD:4:gn,bp,gn hp,12,hp
-            // COPY:4:bp,gn,bp 0,hp
-            // LOAD:4:bp,bp,bp 12,11
-            // LOAD:4:bp,bp,bp 4,0
-            // COPY:4:bp,bp,bp 4,12
-            // LOAD:4:bp,bp,bp 12,0
-            // MULI:4:bp,bp,bp 12,-4
-            // UPD_HP_REG:4:bp,bp,bp 0
-            // MOVE:4:bp,bp,hp 12,4
             let inst = [
                 `LOAD:4:bp,bp,bp 12,${str.length + 1}`,
                 `MULI:4:bp,bp,bp 12,4`,
@@ -652,7 +591,7 @@ export class AnnubisFuncBackend {
             ];
 
 
-            inst.push(`LOAD:4:bp,bp,bp 4,${str.length+1}`);
+            inst.push(`LOAD:4:bp,bp,bp 4,${str.length + 1}`);
             inst.push(`LOAD:4:bp,bp,bp 12,0`);
             inst.push(`MOVE:4:bp,bp,hp 12,4`);
 
@@ -665,9 +604,6 @@ export class AnnubisFuncBackend {
             })
             inst.push(`POP_STACK:4:gn,gn,bp ${t0}`);
 
-            console.log("the isnt at str init are")
-            console.log(inst)
-            console.log("the isnt at str init are")
 
             return inst;
         }
@@ -686,10 +622,6 @@ export class AnnubisFuncBackend {
             return inst;
         }
         if (a0.name == "pop_stack") {
-            console.log("the value of params ---------------------------")
-            console.log(a0.params[0].name.main.name);
-            console.log(this.findVar(a0.params[0].name.main.name));
-            console.log("the value of params ---------------------------")
             const variable = this.findVar(a0.params[0].name.main.name)
             const size = a0.params[1].name.main.name;
             const access = variable.access == "local" ? "bp" : "gn";
@@ -697,10 +629,6 @@ export class AnnubisFuncBackend {
             return inst;
         }
 
-        // if (a0.name == "printint") {
-        //     inst.push(`PRINT_D:1 "p"`);
-        //     return inst;
-        // }
         if (a0.name == "printascii") {
             inst.push(`PRINT_D:1 48`);
             return inst;
@@ -713,9 +641,6 @@ export class AnnubisFuncBackend {
         }
         const func = this.findFunction(a0.name);
 
-        console.log("the function is as follows");
-        // console.log(this.globalFuncTable)
-        console.log(func.ast)
 
         const params = a0.params;
         const funcParam = func.paramsTable;
@@ -739,16 +664,12 @@ export class AnnubisFuncBackend {
             inst.push(`PUSH_STACK_R:${this.getDatatypeBytes(paramType.dataType)}:bp,bp,gn ${this.t1}`)
         }
 
-        // inst.push(`READ_STACK:4:bp,bp,bp ${this.t1}`)
-        // inst.push(`ADDI:4:bp,bp,bp ${this.t1},${this.t1}`)
-        // inst.push(`ADDI:4:bp,bp,bp ${this.t1},${this.t1}`)
         inst.push(`LOAD:4:bp,bp,bp ${t0},0`)
         inst.push(`COPY:4:gn,gn,bp ${t0},bp`)
         inst.push(`ADDI:4:bp,bp,bp ${t0},${t0}`)
         inst.push(`PUSH_STACK_R:4:bp,bp,gn ${t0}`)
         inst.push(`CALL ${func.ast.funcName}`);
 
-        // this will be executed when the function is returned and new instrcution is getting executed 
         inst.push(`DEC_STACK_D:1 ${paramSize + 4}`);
 
 
@@ -769,12 +690,6 @@ export class AnnubisFuncBackend {
     }
 
     parse_arr_write(body = this.peek()) {
-        // LIA( r1 (loc of data - base add) ,r2 (data to write loc), r3 (offset from bp)) ( base add(r1) + offset(r3)) <- r2
-        // solve val eqn
-        // t1 -> t3
-        // solve index eqn (t1<- index)
-        // muli t1,bytes
-        // lia:bytes:,, var.name,t3,t1
 
         let inst = [];
 
@@ -798,7 +713,6 @@ export class AnnubisFuncBackend {
 
         inst.push(`MULI:4:bp,bp,bp ${this.t1},${bytes * -1}`);
 
-        // inst.push(`ADD:4:bp,${varAccess},bp ${this.t1},${variable.address},${this.t1}`);
         inst.push(`UPD_HP_REG:4:${varAccess},${varAccess},${varAccess} ${variable.address}`);
 
         inst.push(`MOVE:${bytes}:bp,bp,hp ${this.t1},${this.t3}`)
@@ -817,10 +731,6 @@ export class AnnubisFuncBackend {
         this.createScopeVar(body.name, {}, dType, this.assignAddress(bytes))
 
         const variable = this.findVar(body.name);
-        // solve size expression -> t1
-        // mulI t1,size
-        // add hp,t1,hp
-        // copy hp->varAdd
 
         this.solveExpression(body.eleSize).forEach(ins => {
             inst.push(ins);
@@ -836,45 +746,26 @@ export class AnnubisFuncBackend {
     }
 
     parse_var_declaration(body = this.peek()) {
-        // console.log("inside parse var declr")
 
         let inst = [];
 
         const dType = body.dataType;
         const bytes = this.getDatatypeBytes(dType);
 
-        // console.log("printing the peek()")
-        // console.log(body)
 
         this.frameSize += bytes;
 
 
 
-        // this.varTable.push({
-        //     name: body.varName,
-        //     expression: (body.expression?.left != null || body.expression?.right != null) ? body.expression : null,
-        //     size: bytes,
-        //     dataType: dType,
-        //     address: this.assignAddress(bytes)
-        // })
         this.createScopeVar(body.varName, body.expression, dType, this.assignAddress(bytes))
-        console.log("active var is here ------------------------------")
-        console.log(this.activeScope.vars)
-        console.log("active var is here ------------------------------")
         const variable = this.findVar(body.varName);
 
-        // console.log("printing the variables")
-        // console.log(variable)
 
 
         (this.solveExpression(body.expression, bytes)).forEach(exp => {
             inst.push(exp);
         })
-        // after execution data will be present in the t1
         inst.push(`COPY:${bytes}:bp,bp,bp ${variable.address},${this.t1}`)
-        // this.pushInst(this.solveExpression(body.expression, bytes));
-        // // after execution data will be present in the t1
-        // this.pushInst(`COPY:${bytes}:bp,bp,bp ${variable.address},${this.t1}`)
 
 
         return inst;
@@ -886,23 +777,16 @@ export class AnnubisFuncBackend {
 
         let inst = [];
 
-        // console.log("inside parse var declr")
         let refrenceVar = "";
 
         if (this.findVar(body.varName)) {
             refrenceVar = this.findVar(body.varName);
         } else {
-            console.log("finding variable in var table ")
-            console.log(body)
-            console.log(this.varTable)
             throw "cannot assign to veriable without defining "
         }
 
 
 
-        console.log("printing the peek()")
-        console.log(body)
-        console.log(body.expression?.main.name)
 
         const variable = {
             name: body.varName,
@@ -912,34 +796,20 @@ export class AnnubisFuncBackend {
             address: refrenceVar.address
         };
 
-        console.log("printing the variables")
-        console.log(variable)
 
         const writeAccess = (this.findVar(variable.name).access == "global" ? "gn" : "bp");
 
 
-        // console.log(executionStack)
-        console.log("---------------------------------------solving assign eqn--------------------------")
         let expInst = this.solveExpression(body.expression, this.getDatatypeBytes(refrenceVar.dataType));
-        console.log(body.expression)
-        console.log(body.expression)
-        console.log(expInst)
         expInst.forEach(exp => {
             inst.push(exp);
         })
-        // this.pushInst(`PUSH_STACK_R:4 t1;`)
         inst.push(`COPY:${variable.size}:gn,bp,${writeAccess} ${variable.address},${this.t1};`)
-        // console.log(expInst)
-        // this.pushInst(expInst)
-        // // this.pushInst(`PUSH_STACK_R:4 t1;`)
-        // this.pushInst(`COPY:${variable.size}:gn,bp,${writeAccess} ${variable.address},${this.t1};`)
 
 
 
 
 
-        // console.log(this.instructions)
-        // console.log("passoing to consumer")
         return inst;
 
 
@@ -952,10 +822,6 @@ export class AnnubisFuncBackend {
         this.activeScope = newblock;
         let ptr = 0;
         let inst = [];
-        console.log("block is here -------------------------")
-        console.log(block)
-        console.log(block.length)
-        console.log("block is here -------------------------")
         let frameSize = 0;
         while (ptr < block.length) {
             const opp = block[ptr];
@@ -964,43 +830,16 @@ export class AnnubisFuncBackend {
                 throw "no operation is found inside the parse blck o"
             }
 
-            // let hasLineExecuted = false;
-            // if (opp?.type == "var_declaration") {
 
 
             this.parse_statements(opp).forEach(val => {
                 inst.push(val);
             })
-            // hasLineExecuted = true;
 
-            // frameSize += this.getDatatypeBytes(opp.dataType);
-            //      
-            // }
 
-            // if (opp?.type == "var_assignment") {
-            //     this.parse_var_assign(opp).forEach(val => {
-            //         inst.push(val);
-            //     })
-            //     hasLineExecuted = true;
-            // }
 
-            // if (opp?.type == "rtn_statement") {
-            //     this.parseReturnStatement(opp).forEach(val => {
-            //         inst.push(val);
-            //     })
-            //     hasLineExecuted = true;
-            // }
 
-            // if (opp?.type == "conditional_statements") {
-            //     this.parse_conditional(opp).forEach(val => {
-            //         inst.push(val);
-            //     })
-            //     hasLineExecuted = true;
-            // }
 
-            // if (!hasLineExecuted) {
-            //     throw "cant figure this line of code " + JSON.stringify(opp);
-            // }
 
             ptr++;
         }
@@ -1011,13 +850,11 @@ export class AnnubisFuncBackend {
 
     parse_conditional = (body = this.peek()) => {
         let inst = [];
-        // working on if
         let ind = 0;
         const len = body.length;
         let addersses = [];
 
 
-        // if block
         this.solveExpression(body.if.expression).forEach((single_inst) => {
             inst.push(single_inst);
         })
@@ -1031,14 +868,14 @@ export class AnnubisFuncBackend {
 
 
         body.elseif.forEach(cond => {
-            addersses[ind] = inst.length;
+            addersses[ind] = inst.length+1;
 
             this.solveExpression(cond.expression).forEach((single_inst) => {
                 inst.push(single_inst);
             })
             inst.push(`LOADCI:4:bp,gn,gn ${this.t1},0;`)
-            inst.push(`if_less_else_if 0`)
-            inst.push(`if_eql_else_if 0`)
+            inst.push(`if_less_else_if ${ind+1}`)
+            inst.push(`if_eql_else_if ${ind+1}`)
             this.parse_block(cond.block.body).forEach((single_inst) => {
                 inst.push(single_inst);
             })
@@ -1061,15 +898,14 @@ export class AnnubisFuncBackend {
 
 
 
+
         inst = inst.map((line, ind) => {
-            console.log("this is here")
-            console.log(this.ast.funcName)
-            console.log("this is here")
             if (line == "jmp_conditional_end") {
                 return `JMPoffset${inst.length + 1}|${ind}`;
             }
             let instSplit = line.split(" ");
             if (instSplit[0] == 'if_less_else_if') {
+
                 return `IF_LESSoffset${addersses[instSplit[1]]}|${ind}`
             }
             if (instSplit[0] == 'if_eql_else_if') {
@@ -1080,18 +916,20 @@ export class AnnubisFuncBackend {
 
         })
 
+        // console.log("inside the conditional ");
+        // console.log(inst);
+        // console.log(addersses);
+
         return inst;
     }
 
     parse_while_loop(body) {
         let inst = [];
-        // working on if
         let ind = 0;
         const len = body.length;
         let addersses = [];
 
 
-        // if block
         this.solveExpression(body.expression).forEach((single_inst) => {
             inst.push(single_inst);
         })
@@ -1109,9 +947,6 @@ export class AnnubisFuncBackend {
 
 
         inst = inst.map((line, ind) => {
-            console.log("this is here")
-            console.log(this.ast.funcName)
-            console.log("this is here")
             let instSplit = line.split(" ");
             if (instSplit[0] == 'if_less_else_if') {
                 return `IF_LESSoffset${inst.length + 1}|${ind}`
@@ -1148,7 +983,6 @@ export class AnnubisFuncBackend {
 //     `)
 
 // let parser = new Parser(data);
-// console.log(JSON.stringify(parser.parseProgram(), null, 2))
 
 
 
@@ -1238,5 +1072,3 @@ let backend = new AnnubisFuncBackend(
 
 // backend.genAssembly();
 
-// console.log("passed")
-// console.log(backend.instructions)

@@ -401,7 +401,7 @@
 
 
 
-        const keywords = ['int', 'return', 'if', 'else', 'while', 'for'];
+        const keywords = ['let', 'return', 'if', 'else', 'while', 'for'];
         let currentFile = "";
 
         /* ===== EXPLORER ===== */
@@ -411,8 +411,39 @@
                 const d = document.createElement("div");
                 d.className = "file " + (name.endsWith(".lisa") ? "src" : "asm");
                 if (name === currentFile) d.classList.add("active");
-                d.textContent = name;
-                d.onclick = () => openFile(name);
+                
+                const file_name = document.createElement("div");
+                file_name.innerText = name;
+                file_name.style.backgroundColor = "transparent";
+                file_name.style.maxWidth = "95%";
+                file_name.style.display = "inline-block";
+                file_name.style.overflow = "hidden";
+                d.appendChild(file_name);
+
+                const download_button = document.createElement("div");
+                d.appendChild(download_button);
+                download_button.innerText = "|";
+                download_button.style.display = "none";
+                download_button.style.float = "right";
+                download_button.style.transform = "translateX(5px)";
+                download_button.onclick = ()=>{
+                    console.log("pass");
+                    window.location.href = "http://localhost:9600/gethex/"+name;
+                }
+
+
+                d.onmouseenter = (e)=>{
+                    const ele = e.target.childNodes[1];
+                    ele.style.display = "inline";
+                }
+                d.onmouseleave = (e)=>{
+                    const ele = e.target.childNodes[1];
+                    ele.style.display = "none";
+                }
+
+
+
+                file_name.onclick = () => openFile(name);
                 fileList.appendChild(d);
             });
         }

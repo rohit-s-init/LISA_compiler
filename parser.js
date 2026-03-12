@@ -31,7 +31,6 @@ export default class Parser {
     }
     consume(tokObj) {
         const tok = this.peek();
-        // if (!tok || tok.type !== tokObj.type) throw new Error(`Expected ${tokObj.type}, got ${tok?.type}`);
         this.pos++;
         return tok;
     }
@@ -104,7 +103,6 @@ export default class Parser {
 
 
 
-            console.log(this.peek())
             if (this.peek() == ";") {
                 this.consume();
                 this.lineNo++;
@@ -118,17 +116,14 @@ export default class Parser {
     parseStatement() {
         const t = this.peek();
 
-        // int a = 10;
         if (t.type === "IDENT" && t.value === "int") {
             return this.parseVarDecl();
         }
 
-        // a = a + 5;
         if (t.type === "IDENT") {
             return this.parseAssignment();
         }
 
-        console.log(t)
         throw new Error("Unexpected token: " + t.type);
     }
 
@@ -155,9 +150,7 @@ export default class Parser {
 
     parseStatements() {
 
-        // console.log(this.peek(2)?.name)
         if (this.peek(2)?.name == "=" && this.peek(1)?.type == "IDENTIFIERS" && this.peek()?.type == "KEYWORD") {
-            console.log("variable declaration")
             return this.parseVariableDeclr();
         }
         if (this.peek(1)?.name == "=" && this.peek()?.type == "IDENTIFIERS") {
@@ -167,51 +160,37 @@ export default class Parser {
             return this.parseConditional();
         }
         if (this.peek()?.type == "KEYWORD" && this.peek(1)?.type == "IDENTIFIERS" && this.peek(2)?.name == "(" && this.vars.find(val => this.peek()?.name == val)) {
-            console.log("passing to function")
             return this.parseFunctionDefine();
         }
         if (this.peek()?.type == "IDENTIFIERS" && this.peek(2)?.name == "(") {
-            console.log("passing to function")
             return this.functionCalling();
         }
         if (this.peek()?.name == "return") {
-            console.log("return parsing")
             return this.parseReturnStatement();
         }
         if (this.peek()?.name == "while") {
-            console.log("going inside the while loop")
             return this.parserWhileLoop();
         }
         if (this.peek(1).name == "[" && this.peek(2).name == "]") {
-            // console.log("going inside the while loop")
             return this.parseArrayDeclr();
         }
         else if (this.peek(1).name == "[") {
-            // console.log("going inside the while loop")
             return this.parseWriteArr();
         }
         try {
-            // console.log("parsing inside the last option parse expression ");
             return {
                 type: "expression",
                 expression: this.parseExpression()
             };
         } catch (error) {
-
+            console.log(error)
         }
     }
 
 
-    // parseForLoop() {
-    //     this.consume({ name: "for", type: "KEYWORD" });
-    //     this.consume({ name: "(", type: "PUNCUATIONS" });
-    //     this.consume({ name: undefined, type: "KEYWORD" });
-    //     this.consume({ name: undefined, type: "IDENTIFIERS" });
-    //     this.consume({ name: ";", type: "PUNCUATIONS" });
 
 
 
-    // }
 
     parseWriteArr() {
         let name = this.peek().name;
@@ -251,8 +230,6 @@ export default class Parser {
         this.consume(dataType);
         this.consume("[");
 
-        console.log("parsing inside the parse expression");
-        console.log(this.peek());
         let eleSize = this.parseExpression();
 
         this.consume("]");
@@ -268,7 +245,6 @@ export default class Parser {
     }
 
     parserWhileLoop() {
-        console.log(this.peek())
         this.consume({ name: "while", type: "KEYWORD" });
         this.consume({ name: "(", type: "PUNCUATION" });
         let expression = this.parseExpression();
@@ -304,7 +280,6 @@ export default class Parser {
             if (this.peek()?.name == ",") {
                 this.consume({ name: ",", type: "PUNCUATION" });
             }
-            console.log(this.peek()?.name)
 
         }
 
@@ -342,7 +317,6 @@ export default class Parser {
             else {
                 break;
             }
-            console.log(this.peek()?.name)
 
         }
 
@@ -427,7 +401,6 @@ export default class Parser {
     }
 
     parseVariableDeclr() {
-        console.log("in parse variable declaration")
         let dataType = this.peek()?.name;
         this.consume({ name: undefined, type: "KEYWORD" });
         let varName = this.peek()?.name;
@@ -469,9 +442,7 @@ export default class Parser {
     parseExpression() {
 
         if (this.peek()?.type == "STRING") {
-            console.log("pass")
             let str = this.peek();
-            console.log(str);
             this.consume();
 
             return {
@@ -485,7 +456,6 @@ export default class Parser {
     parseLogical() {
         let node = this.parseEquality();
         while (this.peek()?.name == "&&" || this.peek()?.name == "||") {
-            console.log("consuming &&")
             const opp = this.peek().name;
             this.consume({ name: "&&", type: "OPERATOR" })
             node = { main: { name: opp, type: "OPERATOR" }, left: node, right: this.parseEquality() };
@@ -496,10 +466,8 @@ export default class Parser {
     parseEquality() {
         let node = this.parseComparator();
         while (this.peek()?.name == "==" || this.peek()?.name == "!=") {
-            console.log("consuming ==")
             const opp = this.peek()?.name;
             this.consume({ name: "==", type: "OPERATOR" })
-            console.log("after && consumptio peek is ",this.peek());
             node = { main: { name: opp, type: "OPERATOR" }, left: node, right: this.parseComparator() };
         }
         return node;
@@ -557,9 +525,6 @@ export default class Parser {
     parsePrimary() {
 
         if (!this.peek()) return null;
-        console.log("consuming  "+this.peek()?.type);
-        console.log(this.peek())
-        // 
         if (this.peek()?.type == "CONSTANTS") {
             let node = { main: this.peek(), left: null, right: null };
             this.consume({ name: undefined, type: "CONSTANTS" })
@@ -574,7 +539,6 @@ export default class Parser {
             let node = { main: this.peek(), left: null, right: null };
 
             if (this.peek(1)?.name == "(") {
-                // return ;
                 return { main: this.functionCalling(), left: null, right: null };
 
             }
@@ -608,10 +572,11 @@ export default class Parser {
 
 let data = tokenize(`
 
-int main(){
-    int a = player << 1;
+let main(){
+    let a = player << 1;
 }
     `)
 
 let parser = new Parser(data);
-console.log(JSON.stringify(parser.parseProgram(), null, 2))
+let tree = parser.parseProgram();
+console.log(tree)

@@ -7,18 +7,9 @@ const { default: asmtobin } = require("./asmtobin");
 const path = require("node:path");
 let app = express()
 
-const folderPath = './Repo'; // Relative or absolute path
 
 
-// read files from folder
-// fs.readdir(path.join(__dirname,"./Repo")).then(val=>{
-//     console.log(val);
-// });
 
-// read file
-// fs.readFile("./Repo/code.hex","utf8").then(val=>{
-//     console.log(val);
-// })
 
 app.use(express.static("public"))
 
@@ -35,26 +26,17 @@ app.get("/getfilesnames", (req, res) => {
 })
 
 app.post("/readFile", express.text(), (req, res) => {
-    console.log(JSON.parse(req.body));
-    // read file
     fs.readFile("./Repo/" + JSON.parse(req.body).fileName, "utf8").then(val => {
-        console.log(val);
         res.send(val);
     }).catch((err) => {
         res.send("error in reading file");
-        console.log(err);
     })
 })
 
 app.post("/savefile", express.text(), (req, res) => {
-    console.log(JSON.parse(req.body));
-    // read file
     fs.writeFile(path.join(__dirname, "Repo//" + JSON.parse(req.body).fileName), JSON.parse(req.body).data).then((val) => {
-        console.log("pass")
-        console.log(JSON.stringify(val))
         res.send("pass")
     }).catch(err => {
-        console.log(JSON.stringify(err));
     })
 })
 
@@ -67,8 +49,8 @@ app.post("/createfile", express.text(), (req, res) => {
 app.post("/run", express.text(), (req, res) => {
     let fileName = JSON.parse(req.body).fileName;
 
+
     fs.readFile("./Repo/" + fileName, "utf8").then(data => {
-        console.log(data);
 
 
         let parser = new Parser(tokenize(data));
@@ -76,17 +58,10 @@ app.post("/run", express.text(), (req, res) => {
 
         try {
             let parseTree = (parser.parseProgram());
-            console.log(parseTree.body);
             let backend = new AnnubisBackend(parseTree.body);
-            console.log("parse tree body is here")
-            console.log(parseTree.body);
             backend.genAssembly();
-            console.log("----------------------------------------------printing the instructions")
-            console.log(backend.instructions)
             const assembly = backend.instructions;
-            console.log("writting hex")
             const hex = asmtobin(assembly).join("\n");
-            // console.log(hex);
 
 
             fs.writeFile(path.join(__dirname, "Repo", `${fileName.split(".")[0]}.lasm`), assembly.join("\n"));
@@ -98,53 +73,41 @@ app.post("/run", express.text(), (req, res) => {
             }));
 
         } catch (error) {
-            console.log(error)
-            let errLine = (getErrorLineFromToken(error.tokenNo));
             res.send(JSON.stringify({
-                error: ("Error : " + error + "\n" + errLine)
+                error: ("Error : " + error + "\n")
             }));
         }
 
 
 
     }).catch((err) => {
-        res.send("error in reading file");
         console.log(err);
+        res.send("error in reading file");
 
 
     })
 
-    // read file
     fs.writeFile(path.join(__dirname, "Repo//" + JSON.parse(req.body).fileName), JSON.parse(req.body).data).then((val) => {
-        console.log("pass")
-        console.log(JSON.stringify(val))
         res.send("pass")
     }).catch(err => {
-        console.log(JSON.stringify(err));
     })
 })
 
 app.post("/save", (req, res) => {
-    console.log(req.body)
     let data = req.body;
 
     let str = "v2.0 raw\n" + data.hexData.join("\n");
 
-    console.log(str)
 
     fs.writeFile("code.hex", str).then((val) => {
-        console.log("pass")
-        console.log(JSON.stringify(val))
         res.send("pass")
     }).catch(err => {
-        console.log(JSON.stringify(err));
     })
 
 })
 
 
 app.post("/compile", (req, res) => {
-    console.log(req.body)
     let data = req.body;
 
     let parser = new Parser(tokenize(data.code));
@@ -155,14 +118,11 @@ app.post("/compile", (req, res) => {
             tokens: tokenize(element).length + 1
         })
     });
-    console.log(lineTokenMatrix)
     function getErrorLineFromToken(tokenNo) {
         let totalTokensNo = 0;
         for (let i = 0; i < lineTokenMatrix.length; i++) {
-            console.log(totalTokensNo + "," + tokenNo)
 
             if ((totalTokensNo + lineTokenMatrix[i].tokens) >= tokenNo) {
-                console.log("returning token")
                 return ("line no " + i + " : " + lineTokenMatrix[i].line);
             }
 
@@ -173,10 +133,7 @@ app.post("/compile", (req, res) => {
     try {
         let parseTree = (parser.parseProgram());
         let backend = new AnnubisBackend(parseTree.body);
-        console.log(parseTree.body);
         backend.genAssembly();
-        console.log("----------------------------------------------printing the instructions")
-        console.log(backend.instructions)
         const assembly = backend.instructions;
         const hex = asmtobin(assembly).join("\n");
         res.send(JSON.stringify({
@@ -185,7 +142,7 @@ app.post("/compile", (req, res) => {
         }));
 
     } catch (error) {
-        console.log(error)
+        console.log(error);
         let errLine = (getErrorLineFromToken(error.tokenNo));
         res.send(JSON.stringify("Error : " + error + "\n" + errLine));
     }
@@ -194,9 +151,14 @@ app.post("/compile", (req, res) => {
 })
 
 
-
+app.get("/gethex/:filename",(req,res)=>{
+    console.log(req.params);
+    const stream = require("node:fs").createReadStream(path.join(__dirname,"Repo",req.params.filename));
+    stream.on("data",(byte)=>{
+        res.send(byte);
+    })
+})
 
 
 app.listen(9600, () => {
-    console.log("editor launched at localhost:9600")
 })
